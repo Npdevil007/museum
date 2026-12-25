@@ -2,6 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Our Museum – prototype</title>
+    <meta name="description" content="Walk through an interactive 3D photo gallery in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Our Museum – prototype">
+    <meta property="og:description" content="Walk through an interactive 3D photo gallery in your browser.">
+    <meta property="og:image" content="https://raw.githubusercontent.com/Npdevil007/museum/main/preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://raw.githubusercontent.com/Npdevil007/museum/main/preview.png">
 <style>
 :root{--bg:#f4efe9;--fg:#2a211b;--card:#fbf8f6;--ac:#2a211b;--acf:#fff;--line:#d8cdc2}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--fg:#f1e9e0;--card:#241d17;--ac:#f1e9e0;--acf:#17130f;--line:#3b3128}}
@@ -20,7 +27,9 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #start p{margin:0 0 16px;font:14px system-ui,sans-serif;opacity:.75}
 #nm{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;margin-bottom:12px}
 #go{width:100%;padding:14px;border-radius:12px;border:0;background:var(--ac);color:var(--acf);font:600 16px system-ui,sans-serif}
-</style></head><body>
+  :focus-visible { outline: 3px solid #e8c5a2; outline-offset: 3px; }
+    button { white-space: nowrap; }
+  </style></head><body>
 <div id="ui"><div id="hint">Drag to look · joystick or WASD to move</div><div id="stick"><div id="knob"></div></div><button id="act"></button></div>
 <div id="start"><div><h1>Our Museum</h1><p>A prototype. Walk around, tap View near a photo, sit on the bench.</p><input id="nm" placeholder="Your name" maxlength="16"><button id="go">Enter</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -129,7 +138,16 @@ function collide(){pos.x=clamp(pos.x,-W/2+.6,W/2-.6);pos.z=clamp(pos.z,-D/2+.6,D
     if(Math.abs(dx)<ex&&Math.abs(dz)<ez){if(ex-Math.abs(dx)<ez-Math.abs(dz))pos.x=bx+Math.sign(dx||1)*ex;else pos.z=bz+Math.sign(dz||1)*ez}}}
 const want=new THREE.Vector3(),look=new THREE.Vector3(),cl=new THREE.Vector3(0,1.4,5);
 
+let slowFrames = 0;
 function tick(t){
+  // Reduce GPU load only after sustained slow frames, ignoring isolated stalls.
+  const elapsed = t - last;
+  slowFrames = elapsed > 1000 / 24 && elapsed < 250 ? slowFrames + 1 : 0;
+  if (slowFrames >= 12) {
+    const ratio = R.getPixelRatio();
+    if (ratio > .75) R.setPixelRatio(Math.max(.75, ratio * .8));
+    slowFrames = 0;
+  }
   requestAnimationFrame(tick);
   const dt=Math.min(.05,(t-last)/1000);last=t;
   let ix=jx+(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),iy=-jy+(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0);
